@@ -8,9 +8,9 @@
   "Kak_nachat": 300209,
   "Lobbi": 302961,
   "Garaj": 300173,
-  "Upravlenie_tankom": 304462,
+  "Upravlenie_tankom": 304498,
   "Boevoy_interfeys": 304364,
-  "Nastroyki": 304285,
+  "Nastroyki": 304499,
   "Bezopasnost_akkaunta": 299660,
   "Bonus_za_vozvrashchenie_v_igru": 304301,
   "Pomoshch": 298675,
@@ -122,7 +122,7 @@
   "Kraski_tanki_classic": 302337,
   "Obshchenie/Soobshchestvo": 295861,
   "Referalinaya_sistema": 304464,
-  "CHat": 304467,
+  "CHat": 304500,
   "Gruppy": 302747,
   "Sistema_druzey": 302766,
   "Klanovaya_sistema": 304468,
@@ -1377,5 +1377,6 @@
   "Teleport": 304411,
   "Шаблон:RankPage": 304407,
   "Шаблон:Устройства/Вулкан": 304457,
-  "Шаблон:Устройства/Изида": 304477
+  "Шаблон:Устройства/Изида": 304477,
+  "Emocii": 304501
 }
