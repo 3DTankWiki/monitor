@@ -2,7 +2,7 @@
 //
 // 判定依据（见 diff_check.js）：Feed 里每条改动都带 diff=<修订号>（如 diff=304330），全站单调递增。
 // last_diff_check.json 记着上次监测时的最大 diff 值（水位线），本次 Feed 里比它大的就是新改动。
-// 文件上传、用户页等不写入 last_edit_info.json 的条目，一样会进通知；重定向页不列入通知。
+// 文件上传、用户页等不写入 last_edit_info.json 的条目，一样会进通知；排除普通重定向，保留页面重命名。
 //
 // 环境变量（全部可选，缺任一必填项就静默跳过，绝不影响主流程）：
 //   MAIL_NOTIFY          ON=强制开启 / OFF=关闭 / AUTO=配齐凭据才发（默认 AUTO）
@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const { buildSourcePageUrl, buildDiffUrl } = require('./diff_links.js');
+const { isPageMove, isExcludedRedirect } = require('./diff_check.js');
 
 function readMailConfig() {
     const port = parseInt(process.env.MAIL_PORT || '465', 10);
@@ -89,8 +90,16 @@ function kindSummaryText(entries) {
     return KIND_ORDER.filter(k => counts[k]).map(k => `${counts[k]} ${kindMeta(k).text}`).join(' · ');
 }
 
+// 只改变展示文案；修订号和链接仍使用 Feed 的原始标题。
+function displayTitle(entry) {
+    if (!isPageMove(entry)) return entry.title;
+    const target = entry.redirect.target;
+    return `${entry.title}${target ? ` → ${target}` : ''}（页面重命名）`;
+}
+
 function revisionText(entry) {
-    return entry.oldid ? `${entry.oldid} → ${entry.diff}` : `（新建）${entry.diff}`;
+    if (entry.oldid) return `${entry.oldid} → ${entry.diff}`;
+    return isPageMove(entry) ? String(entry.diff) : `（新建）${entry.diff}`;
 }
 
 // 水位线变化文案：「diff 304323 → 304336」；首次检测没有旧值时写「首次检测 · diff → 304336」
@@ -115,7 +124,7 @@ function buildRows(entries) {
         const byline = [e.author ? `作者 ${escapeHtml(e.author)}` : '', e.updated ? shortTimeText(e.updated) : ''].filter(Boolean).join(' · ');
         return `      <tr>
         <td style="padding:8px 10px;border:1px solid #d9e2ec;white-space:nowrap;"><b>${escapeHtml(revisionText(e))}</b>${e.edits > 1 ? `<br><span style="color:#829ab1;font-size:12px;">共 ${e.edits} 次改动</span>` : ''}</td>
-        <td style="padding:8px 10px;border:1px solid #d9e2ec;">${escapeHtml(e.title)}${byline ? `<br><span style="color:#829ab1;font-size:12px;">${byline}</span>` : ''}${e.comment ? `<br><span style="color:#486581;font-size:12px;">摘要：${escapeHtml(e.comment)}</span>` : ''}</td>
+        <td style="padding:8px 10px;border:1px solid #d9e2ec;">${escapeHtml(displayTitle(e))}${byline ? `<br><span style="color:#829ab1;font-size:12px;">${byline}</span>` : ''}${e.comment ? `<br><span style="color:#486581;font-size:12px;">摘要：${escapeHtml(e.comment)}</span>` : ''}</td>
         <td style="padding:8px 10px;border:1px solid #d9e2ec;white-space:nowrap;"><span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;color:${meta.color};background:${meta.bg};">${meta.text}</span></td>
         <td style="padding:8px 10px;border:1px solid #d9e2ec;white-space:nowrap;"><a href="${diffUrl}" style="color:#1a73e8;">${e.oldid ? '查看 diff' : '查看该版本'}</a>　<a href="${curUrl}" style="color:#999;">对比最新</a>　<a href="${buildSourcePageUrl(e.title)}" style="color:#999;">源站页面</a></td>
         <td style="padding:8px 10px;border:1px solid #d9e2ec;font-size:13px;">${escapeHtml(e.status || '')}</td>
@@ -148,7 +157,7 @@ function buildMailHtml(entries, cfg, opts) {
 ${buildRows(entries)}
     </tbody>
   </table>
-  <p style="margin:16px 0 0;color:#486581;font-size:13px;">「本次记录」说明：页面与模板会在 <code>last_edit_info.json</code> 中记录最新修订号并生成 diff 清单；文件与其它非内容页不记入版本清单，仅通知。重定向页不列入通知。</p>${o.hasAttachment ? `
+  <p style="margin:16px 0 0;color:#486581;font-size:13px;">「本次记录」说明：页面与模板会在 <code>last_edit_info.json</code> 中记录最新修订号并生成 diff 清单；文件与其它非内容页不记入版本清单，仅通知。页面重命名会通知，普通重定向页不通知。</p>${o.hasAttachment ? `
   <p style="margin:6px 0 0;color:#486581;font-size:13px;">附件 <code>diff_links.md</code> 为本次记录到修订号变更的页面与模板清单。</p>` : ''}
   <p style="margin:18px 0 0;font-size:12px;color:#829ab1;">本邮件由 GitHub Actions 中的 Wiki 变更监测脚本（monitor.js）自动发送，直接回复无效。</p>
 </div>`;
@@ -166,7 +175,7 @@ function buildMailText(entries, cfg, opts) {
 
     entries.forEach((e, i) => {
         const byline = [e.author ? `作者 ${e.author}` : '', e.updated ? shortTimeText(e.updated) : ''].filter(Boolean).join(' · ');
-        lines.push(`${i + 1}. ${e.title}  [${kindMeta(e.kind).text}]  ${revisionText(e)}${e.edits > 1 ? `（共 ${e.edits} 次改动）` : ''}`);
+        lines.push(`${i + 1}. ${displayTitle(e)}  [${kindMeta(e.kind).text}]  ${revisionText(e)}${e.edits > 1 ? `（共 ${e.edits} 次改动）` : ''}`);
         if (byline) lines.push(`   ${byline}`);
         if (e.comment) lines.push(`   摘要：${e.comment}`);
         lines.push(`   源站 diff：${buildDiffUrl(e.title, e.diff, e.oldid)}`);
@@ -188,12 +197,12 @@ async function sendNewDiffMail(options) {
     const opts = options || {};
     const cfg = readMailConfig();
     const entries = (opts.entries || [])
-        .filter(e => e && !e.redirect && !e.isRedirect)
+        .filter(e => e && !isExcludedRedirect(e))
         .slice()
         .sort((a, b) => b.diff - a.diff);
 
     if (cfg.notify === 'OFF') return { sent: false, skipped: true, reason: 'MAIL_NOTIFY=OFF，已关闭邮件通知' };
-    if (entries.length === 0) return { sent: false, skipped: true, reason: '没有需要通知的改动（源站无新 diff 值，或新改动均为重定向页），无需发送' };
+    if (entries.length === 0) return { sent: false, skipped: true, reason: '没有需要通知的改动（源站无新 diff 值，或新改动均为普通重定向页），无需发送' };
     if (!cfg.user || !cfg.pass || !cfg.to) {
         return { sent: false, skipped: true, reason: '缺少 MAIL_USER / MAIL_PASS / MAIL_TO，跳过邮件通知' };
     }
@@ -264,4 +273,4 @@ async function sendNewDiffMail(options) {
     return { sent: false, failed: true, reason: `邮件发送失败: ${lastError && lastError.message}` };
 }
 
-module.exports = { sendNewDiffMail, readMailConfig, buildMailHtml, buildMailText, buildSubject };
+module.exports = { sendNewDiffMail, readMailConfig, buildMailHtml, buildMailText, buildSubject, displayTitle, revisionText };
