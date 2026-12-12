@@ -2,11 +2,21 @@
 //   - last_edit_info.json 按页面/模板记修订号，追踪源站版本变更并生成 diff_links.md；
 //   - last_diff_check.json 只记一个全站水位线，决定「要不要发通知」。
 // 二者互不干扰：文件上传、用户页这类不记入 last_edit_info.json 的条目，也会因为 diff 值更新而进入通知。
-// 重定向页是例外：由 monitor.js 在发件前剔除（条目的 redirect 字段），但 diff 值照样推进水位线。
+// 普通重定向只推进水位线；页面重命名即使让旧标题变成重定向，仍按正常改动处理。
 //
 // 单独拆成模块的原因与 diff_links.js 相同：monitor.js 顶部 require('puppeteer')，不便脱离浏览器环境测试。
 
 const fs = require('fs');
+
+// 保留 Feed 的 move 标记和目标标题，供按标题合并、版本记录、日志和邮件共用。
+function isPageMove(entry) {
+    return entry?.redirect?.reason === 'move';
+}
+
+// 版本记录、通知分组、邮件发送共用这一条规则，避免改名在某一步又被过滤。
+function isExcludedRedirect(entry) {
+    return !isPageMove(entry) && !!(entry?.redirect || entry?.isRedirect);
+}
 
 // 状态文件：{ lastDiff: 304336, lastDiffTitle: '…', updatedAt: ISO 时间 }
 // 不存在 / 损坏时 lastDiff = 0，表示尚未建立水位线（首次检测会把 Feed 里的全部条目视为新改动）
@@ -75,7 +85,8 @@ function findNewDiffEntries(entries, lastDiff) {
 
         existing.edits += 1;
         if (entry.author && !existing.authors.includes(entry.author)) existing.authors.push(entry.author);
-        if (diff > existing.diff) {
+        // 同一修订号同时有改名日志和自动重定向时，优先保留改名，不依赖 Feed 顺序。
+        if (diff > existing.diff || (diff === existing.diff && isPageMove(entry))) {
             // 更新的一次改动：diff / 时间 / 作者以它为准
             existing.diff = diff;
             existing.updated = entry.updated || existing.updated;
@@ -116,4 +127,4 @@ function maxDiffOf(entries) {
     return best;
 }
 
-module.exports = { readDiffCheck, writeDiffCheck, findNewDiffEntries, maxDiffOf };
+module.exports = { readDiffCheck, writeDiffCheck, findNewDiffEntries, maxDiffOf, isPageMove, isExcludedRedirect };
