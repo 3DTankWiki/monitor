@@ -4,8 +4,8 @@ const cheerio = require('cheerio');
 const fs = require('fs');
 const path = require('path');
 const { renderDiffLinksMarkdown } = require('./diff_links.js');
-const { sendNewDiffMail } = require('./mailer.js');
-const { readDiffCheck, writeDiffCheck, findNewDiffEntries, maxDiffOf } = require('./diff_check.js');
+const { sendNewDiffMail, displayTitle, revisionText } = require('./mailer.js');
+const { readDiffCheck, writeDiffCheck, findNewDiffEntries, maxDiffOf, isPageMove, isExcludedRedirect } = require('./diff_check.js');
 
 // --- 【配置常量】 ---
 // 🇷🇺 源站：俄语版 Tanki Online Wiki
@@ -18,7 +18,7 @@ const DIFF_LINKS_FILE = path.join(__dirname, 'diff_links.md');
 
 // 源站「最新 diff 水位线」：记录上次监测时 Feed 里最大的 diff=<修订号>（如 304330）。
 // 每次运行都把 Feed 里的 diff 值和它比：有更大的 → 说明源站有新改动 → 发邮件，并把水位线推到新的最大值。
-// 例外：重定向页不列入通知，但它们的 diff 值照样推进水位线。
+// 普通重定向只推进水位线，不列入通知；页面重命名正常通知。
 const DIFF_CHECK_FILE = path.join(__dirname, 'last_diff_check.json');
 
 // 页面名一律使用「解码后的西里尔原文」形式（如 Устройства），
@@ -83,12 +83,36 @@ function extractEditComment(summaryHtml) {
     }
 }
 
-// 从 Feed 的 <summary> 判定该条改动是否属于重定向页（邮件通知与版本记录排除此类页面）
+// 区分系统的“移动页面”动作与标题、正文 diff 里恰好出现的同名文字。
+function detectPageMove(summaryHtml) {
+    const logHtml = summaryHtml.split(/<table\b/i, 1)[0];
+    if (!/переименовала?|moved/iu.test(logHtml)) return null;
+
+    // 用等长空格遮住链接和标签，保留动作词在原 HTML 中的位置。
+    const logText = logHtml.replace(/<a\b[^>]*>[\s\S]*?<\/a>|\[\[[^\]]*\]\]|<[^>]+>|&nbsp;/gi, s => ' '.repeat(s.length));
+    const action = /(?:^|\s)(?:переименовала?\s+страницу|moved\s+page)(?=\s|:|$)/iu.exec(logText);
+    if (!action) return null;
+
+    // 动作词之后通常依次是旧标题、新标题；忽略用户名和改名理由里的其它链接。
+    const detail = logHtml.slice(action.index + action[0].length).split(/<\/p>/i, 1)[0];
+    const $ = cheerio.load(detail);
+    const links = $('a');
+    const link = links.length > 1 ? links.eq(1) : links.first();
+    const plainTarget = $.root().text().match(/\s(?:в|на|to)\s+(?:\[\[|«|")?([^\]|#»"\n]+)/iu)?.[1];
+    const target = (link.attr('title') || link.text() || plainTarget || '').trim();
+    return { reason: 'move', target: target ? sanitizePageName(target) : null };
+}
+
+// 从 Feed 的 <summary> 识别页面重命名与普通重定向；只有后者被排除。
 function detectRedirect(summaryHtml) {
     try {
         if (!summaryHtml) return null;
 
-        // 1. 正文 / diff / 摘要中出现显式的重定向指令语法
+        // 1. 改名日志优先：同一条摘要可能还带有旧标题的 mw-redirect、redirect=no 或 #REDIRECT。
+        const move = detectPageMove(summaryHtml);
+        if (move) return move;
+
+        // 2. 正文 / diff / 摘要中出现显式的重定向指令语法
         const contentMatch = summaryHtml.match(/(?:^|[^a-zA-Z0-9\u0400-\u04FF])#\s*(?:redirect|перенаправление|перенапр|редирект)[^\[]*\[\[([^\]|#]*)/iu);
         if (contentMatch) {
             const target = contentMatch[1].trim();
@@ -98,16 +122,8 @@ function detectRedirect(summaryHtml) {
             return { reason: 'content', target: null };
         }
 
-        // 2. 检查摘要文本中的 MediaWiki 日志与自动摘要
+        // 3. 自动摘要或编辑备注中的重定向关键字
         const text = summaryHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-
-        // 页面重命名（旧标题自动成为重定向）
-        if (/переименовала?\s+страницу|moved page/iu.test(text)) {
-            const lastLinkTitle = (summaryHtml.match(/<a\b[^>]*\btitle="([^"]*)"[^>]*>(?![\s\S]*<a\b)/i) || [])[1] || '';
-            return { reason: 'move', target: lastLinkTitle ? sanitizePageName(lastLinkTitle) : null };
-        }
-
-        // 自动摘要或编辑备注中的重定向关键字
         const summaryMatch = text.match(/(?:Перенаправление на|Redirected page to|Редирект на|Перенаправление в)\s+\[?\[?([^\]]+?)\]?\]?(?:\s|$)/iu);
         if (summaryMatch) {
             const target = summaryMatch[1].trim();
@@ -118,7 +134,7 @@ function detectRedirect(summaryHtml) {
             return { reason: 'summary', target: null };
         }
 
-        // 3. MediaWiki 专有 HTML 标识
+        // 4. MediaWiki 专有 HTML 标识
         if (/class=["\x27][^"\x27]*\bmw-redirect\b|redirect=no/i.test(summaryHtml)) {
             return { reason: 'mw_redirect_tag', target: null };
         }
@@ -133,7 +149,7 @@ function detectRedirect(summaryHtml) {
 function redirectReasonText(redirect) {
     const reasons = {
         summary: '新建重定向',
-        move: '页面重命名，旧标题已成重定向',
+        move: '页面重命名',
         content: '正文为 #REDIRECT',
         mw_redirect_tag: '标记为重定向'
     };
@@ -226,7 +242,7 @@ function writeDiffLinksFile(records) {
     }
 }
 
-// 从 Feed 里挑出「修订号比 last_edit_info.json 记录更新」的页面与模板（跳过重定向与其它屏蔽命名空间）
+// 从 Feed 里挑出「修订号比 last_edit_info.json 记录更新」的页面与模板（跳过普通重定向与其它屏蔽命名空间）
 function collectRevisionUpdates(entries, lastEditInfo) {
     const records = new Array();
     if (!Array.isArray(entries) || entries.length === 0) return records;
@@ -245,7 +261,8 @@ function collectRevisionUpdates(entries, lastEditInfo) {
             });
             continue;
         }
-        if (entry.diff > existing.revision) {
+        // 与 findNewDiffEntries 一致：同一修订号优先保留改名日志。
+        if (entry.diff > existing.revision || (entry.diff === existing.revision && isPageMove(entry))) {
             existing.revision = entry.diff;
             existing.redirect = entry.redirect || null;
         }
@@ -256,7 +273,7 @@ function collectRevisionUpdates(entries, lastEditInfo) {
     }
 
     for (const [title, info] of byTitle.entries()) {
-        if (info.redirect) continue; // 重定向页不记入页面版本与 diff 清单
+        if (isExcludedRedirect(info)) continue;
         const isTemplate = isTemplateName(title);
         if (!isTemplate && isBlockedNamespace(title)) continue;
 
@@ -266,7 +283,10 @@ function collectRevisionUpdates(entries, lastEditInfo) {
         const prevRevision = currentRevisionId > 0 ? currentRevisionId : (info.previousRevision || null);
         const kind = isTemplate ? 'template' : 'page';
         const record = rememberPageRevisionChange(title, prevRevision, info.revision, kind);
-        if (record) records.push(record);
+        if (record) {
+            if (isPageMove(info)) record.note = redirectReasonText(info.redirect);
+            records.push(record);
+        }
 
         lastEditInfo[title] = info.revision;
         console.log(`${isTemplate ? '🧩 [模板]' : '📄 [页面]'} ${title}：修订号 ${prevRevision || '（首次记录）'} → ${info.revision}`);
@@ -280,7 +300,7 @@ function splitRedirectEntries(entries) {
     const redirects = new Array();
     for (const entry of entries || []) {
         if (!entry) continue;
-        if (entry.redirect) {
+        if (isExcludedRedirect(entry)) {
             redirects.push(entry);
         } else {
             notify.push(entry);
@@ -316,7 +336,7 @@ function detectNewDiffs(feedEntries) {
         const { notify, redirects } = splitRedirectEntries(result.newEntries);
         console.log(`🔎 [diff 检测] 水位线 ${state.lastDiff || '（未建立，首次监测）'} → Feed 最新 diff ${result.maxDiff}：共 ${result.newEntries.length} 处新改动（${notify.length} 处待通知，已排除 ${redirects.length} 个重定向页）`);
         for (const e of notify) {
-            console.log(`   · [通知] ${e.title} [${e.kind}] ${e.oldid ? `${e.oldid} → ${e.diff}` : `（新建）${e.diff}`}${e.edits > 1 ? `（共 ${e.edits} 次改动）` : ''}`);
+            console.log(`   · [通知] ${displayTitle(e)} [${e.kind}] ${revisionText(e)}${e.edits > 1 ? `（共 ${e.edits} 次改动）` : ''}`);
         }
         for (const e of redirects) {
             console.log(`   · [重定向排除] ${e.title}（${redirectReasonText(e.redirect)}）`);
