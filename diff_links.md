@@ -3,14 +3,14 @@
 > 本文件由 `monitor.js` 自动生成：只要某个页面 / 模板的修订号相对 `last_edit_info.json` 发生变化，
 > 就会把「上一版 → 本次」的 diff 链接写到这里，**每次更新整体覆盖，不追加历史**。请勿手工编辑。
 
-- 监测时间：2026-12-17T21:03:21.692Z
+- 监测时间：2026-12-19T01:07:32.840Z
 - 本次变更：0 个页面 + 1 个模板
 
 ## 模板（1）
 
 | 模板 | 源站模板页 | 源站 diff（上一版 → 本次） | 修订号 | 类型 |
 | --- | --- | --- | --- | --- |
-| Шаблон:Устройства/Цунами | [打开](https://ru.tankiwiki.com/%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3A%D0%A3%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0/%D0%A6%D1%83%D0%BD%D0%B0%D0%BC%D0%B8) | [diff](https://ru.tankiwiki.com/index.php?title=%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3A%D0%A3%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0/%D0%A6%D1%83%D0%BD%D0%B0%D0%BC%D0%B8&diff=304607&oldid=304606) | 304606 → 304607 | 模板更新 |
+| Шаблон:Устройства/Рельса | [打开](https://ru.tankiwiki.com/%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3A%D0%A3%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0/%D0%A0%D0%B5%D0%BB%D1%8C%D1%81%D0%B0) | [diff](https://ru.tankiwiki.com/index.php?title=%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3A%D0%A3%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0/%D0%A0%D0%B5%D0%BB%D1%8C%D1%81%D0%B0&diff=304608&oldid=304258) | 304258 → 304608 | 模板更新 |
 
 > 模板「上一版」优先取 `last_edit_info.json` 里记过的版本；首次记录时取 Feed 给出的 `oldid`（即这次改动的前一版）。
 
