@@ -3,14 +3,20 @@
 > 本文件由 `monitor.js` 自动生成：只要某个页面 / 模板的修订号相对 `last_edit_info.json` 发生变化，
 > 就会把「上一版 → 本次」的 diff 链接写到这里，**每次更新整体覆盖，不追加历史**。请勿手工编辑。
 
-- 监测时间：2026-12-19T01:07:32.840Z
-- 本次变更：0 个页面 + 1 个模板
+- 监测时间：2026-12-22T00:19:11.294Z
+- 本次变更：1 个页面 + 1 个模板
+
+## 页面（1）
+
+| 页面 | 源站页面 | 源站 diff（上一版 → 本次） | 修订号 | 类型 |
+| --- | --- | --- | --- | --- |
+| Abonementy | [打开](https://ru.tankiwiki.com/Abonementy) | [diff](https://ru.tankiwiki.com/index.php?title=Abonementy&diff=304614&oldid=302008) | 302008 → 304614 | 更新 |
 
 ## 模板（1）
 
 | 模板 | 源站模板页 | 源站 diff（上一版 → 本次） | 修订号 | 类型 |
 | --- | --- | --- | --- | --- |
-| Шаблон:Устройства/Рельса | [打开](https://ru.tankiwiki.com/%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3A%D0%A3%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0/%D0%A0%D0%B5%D0%BB%D1%8C%D1%81%D0%B0) | [diff](https://ru.tankiwiki.com/index.php?title=%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3A%D0%A3%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0/%D0%A0%D0%B5%D0%BB%D1%8C%D1%81%D0%B0&diff=304608&oldid=304258) | 304258 → 304608 | 模板更新 |
+| Шаблон:Pass | [打开](https://ru.tankiwiki.com/%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3APass) | [查看该版本](https://ru.tankiwiki.com/index.php?title=%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%3APass&oldid=304609) | （新增）304609 | 首次记录 |
 
 > 模板「上一版」优先取 `last_edit_info.json` 里记过的版本；首次记录时取 Feed 给出的 `oldid`（即这次改动的前一版）。
 
