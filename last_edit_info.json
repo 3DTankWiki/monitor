@@ -93,7 +93,7 @@
   "Pripasy": 304538,
   "Matchmeyking": 304455,
   "PRO-bitvy": 302957,
-  "Karty": 303110,
+  "Karty": 304620,
   "Rejimy_boya": 303208,
   "Kontrol_tochek": 304256,
   "Osada_(rejim_boya)": 304459,
@@ -105,7 +105,7 @@
   "Kajdyy_sam_za_sebya": 301721,
   "Solo_Dzhaggernaut": 302543,
   "Gonka_vooruzheniy": 302758,
-  "Magazin": 301350,
+  "Magazin": 304617,
   "Promokody": 300430,
   "Igrovye_valyuty": 302676,
   "Tankoiny": 302333,
@@ -1379,5 +1379,7 @@
   "Шаблон:Устройства/Вулкан": 304457,
   "Шаблон:Устройства/Изида": 304477,
   "Emocii": 304601,
-  "Шаблон:Pass": 304609
+  "Шаблон:Pass": 304609,
+  "Шаблон:Устройства_для_корпусов": 304621,
+  "Шаблон:MapItem": 304619
 }
