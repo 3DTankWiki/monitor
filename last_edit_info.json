@@ -74,7 +74,7 @@
   "Ustroystva": 303701,
   "Uluchsheniya": 304418,
   "Modifikacii": 304408,
-  "Kraski": 304594,
+  "Kraski": 304712,
   "Skiny": 304636,
   "Cveta_vystrelov": 304298,
   "Uron": 304632,
@@ -1004,7 +1004,7 @@
   "Operatory": 298729,
   "Plamya": 295949,
   "Plamya_2.0": 295950,
-  "Luchshie_pomoshchniki": 304634,
+  "Luchshie_pomoshchniki": 304711,
   "Reporter": 296060,
   "Rubin": 296077,
   "Mertvec": 295737,
@@ -1152,7 +1152,7 @@
   "Moderatory_foruma": 295766,
   "CHto_takoe_PM_i_kak_tuda_napisat": 295231,
   "Avaraty": 304473,
-  "Luchshie_pomoshchniki_goda": 302443,
+  "Luchshie_pomoshchniki_goda": 304708,
   "Administratory": 303317,
   "Spektator": 299056,
   "Klanvary": 295579,
@@ -1381,5 +1381,6 @@
   "Emocii": 304601,
   "Шаблон:Pass": 304609,
   "Шаблон:Устройства_для_корпусов": 304621,
-  "Шаблон:MapItem": 304619
+  "Шаблон:MapItem": 304619,
+  "Luchshij_pomoshchnik_2026": 304710
 }
